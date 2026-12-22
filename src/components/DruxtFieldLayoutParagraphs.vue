@@ -48,14 +48,24 @@ export default {
     this.paragraphs = []
 
     let { href } = this.model.links.related
+    let paragraphs = []
+    const fetched = []
 
-    // Use API proxy if enabled.
-    if (this.$druxt.settings.proxy || {}.api) {
-      href = href.replace(this.$druxt.settings.baseUrl, '')
-    }
+    // JSON:API sends a long field in pages. Stop at a page already fetched.
+    do {
+      fetched.push(href)
 
-    const { data } = await this.$druxt.axios.get(href)
-    this.paragraphs = data.data
+      // Use API proxy if enabled.
+      if (this.$druxt.settings.proxy || {}.api) {
+        href = href.replace(this.$druxt.settings.baseUrl, '')
+      }
+
+      const { data } = await this.$druxt.axios.get(href)
+      paragraphs = paragraphs.concat(data.data || [])
+      href = ((data.links || {}).next || {}).href
+    } while (href && !fetched.includes(href))
+
+    this.paragraphs = paragraphs
   },
 
   computed: {

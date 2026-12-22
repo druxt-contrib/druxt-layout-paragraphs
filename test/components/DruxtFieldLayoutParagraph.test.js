@@ -244,4 +244,65 @@ describe('DruxtFieldLayoutParagraphs', () => {
     Object.keys(counters).forEach((k) => delete counters[k])
     expect(key('/node/2/field_a')).toBe(keys[3])
   })
+
+  test('Paged fetch', async () => {
+    // JSON:API sends 50 paragraphs at a time.
+    const page = (id, next) => ({
+      data: {
+        data: [{ type: 'paragraph--text', id, attributes: {} }],
+        links: next ? { next: { href: next } } : undefined,
+      },
+    })
+    const fetchPages = async (pages, settings = {}) => {
+      const get = jest.fn(async (href) => pages[href])
+      const wrapper = await mountLoaded(
+        [],
+        { value: { links: { related: { href: 'http://cms/a' } } } },
+        { $druxt: { axios: { get }, settings } }
+      )
+      await wrapper.vm.$options.fetch.call(wrapper.vm)
+      return [
+        wrapper.vm.paragraphs.map((o) => o.id),
+        get.mock.calls.map(([href]) => href),
+      ]
+    }
+
+    expect(
+      await fetchPages({
+        'http://cms/a': page('1', 'http://cms/a?2'),
+        'http://cms/a?2': page('2', '/a?3'),
+        '/a?3': page('3'),
+      })
+    ).toEqual([
+      ['1', '2', '3'],
+      ['http://cms/a', 'http://cms/a?2', '/a?3'],
+    ])
+
+    // Every page goes through the API proxy.
+    expect(
+      await fetchPages(
+        { '/a': page('1', 'http://cms/a?2'), '/a?2': page('2') },
+        { baseUrl: 'http://cms', proxy: true }
+      )
+    ).toEqual([
+      ['1', '2'],
+      ['/a', '/a?2'],
+    ])
+
+    // A field that holds one paragraph at most sends null when it's empty.
+    expect(
+      await fetchPages({ 'http://cms/a': { data: { data: null } } })
+    ).toEqual([[], ['http://cms/a']])
+
+    // A page that links to an earlier page ends the list.
+    expect(
+      await fetchPages({
+        'http://cms/a': page('1', 'http://cms/a?2'),
+        'http://cms/a?2': page('2', 'http://cms/a?2'),
+      })
+    ).toEqual([
+      ['1', '2'],
+      ['http://cms/a', 'http://cms/a?2'],
+    ])
+  })
 })
