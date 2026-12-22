@@ -29,6 +29,16 @@ import { DruxtFieldMixin } from 'druxt-entity'
 export default {
   mixins: [DruxtFieldMixin],
 
+  // On a full static site, a component created in the browser takes the data
+  // the page stored under its key. Nuxt's own key is a count, so it could be
+  // the data of another entity's field.
+  fetchKey(getCounter) {
+    const key = ['DruxtFieldLayoutParagraphs', this.langcode, this.related]
+      .filter((o) => o)
+      .join(':')
+    return [key, getCounter(key)].join(':')
+  },
+
   data: () => ({
     paragraphs: [],
   }),
@@ -37,15 +47,25 @@ export default {
     // The paragraphs of an earlier link don't outlive it if this one fails.
     this.paragraphs = []
 
-    let { href } = this.model.links.related
-
     // Use API proxy if enabled.
-    if (this.$druxt.settings.proxy || {}.api) {
-      href = href.replace(this.$druxt.settings.baseUrl, '')
-    }
+    const address = ({ href } = {}) =>
+      href && (this.$druxt.settings.proxy || {}.api)
+        ? href.replace(this.$druxt.settings.baseUrl, '')
+        : href
 
-    const { data } = await this.$druxt.axios.get(href)
-    this.paragraphs = data.data
+    let href = address(this.model.links.related)
+    let paragraphs = []
+    const fetched = []
+
+    // JSON:API sends a long field in pages. Stop at a page already fetched.
+    do {
+      fetched.push(href)
+      const { data } = await this.$druxt.axios.get(href)
+      paragraphs = paragraphs.concat(data.data || [])
+      href = address((data.links || {}).next)
+    } while (href && !fetched.includes(href))
+
+    this.paragraphs = paragraphs
   },
 
   computed: {

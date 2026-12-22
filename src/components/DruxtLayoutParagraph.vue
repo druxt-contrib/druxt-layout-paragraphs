@@ -68,6 +68,32 @@ export default {
     },
   },
 
+  /**
+   * The key of the data a full static page stores for this component.
+   *
+   * It names all that the stored data depends on, because a component created in
+   * the browser takes the data under its key. The children are part of it, as
+   * they differ between two revisions of the same layout.
+   *
+   * @param {function} getCounter - Counts the uses of a key on the page.
+   *
+   * @return {string}
+   */
+  fetchKey(getCounter) {
+    const children = (this.children || []).map((o) =>
+      [o.id, o.attributes.drupal_internal__revision_id].join('@')
+    )
+    const key = [
+      'DruxtLayoutParagraph',
+      (this.entity || {}).id,
+      this.$options.druxt.componentOptions(this)[0][0],
+      this.lang,
+    ]
+      .concat(children)
+      .join(':')
+    return [key, getCounter(key)].join(':')
+  },
+
   /** */
   methods: {
     /**
