@@ -45,6 +45,34 @@ const mockData = {
   ],
 }
 
+// A DruxtEntity that hands its slot the resource without its settings, as a
+// query filtered by the display schema does.
+const DruxtEntity = {
+  props: { type: String, uuid: String },
+  render(h) {
+    const entity = { type: this.type, id: this.uuid, attributes: {} }
+    const { default: slot } = this.$scopedSlots
+    return h('div', slot ? slot({ entity }) : this.uuid)
+  },
+}
+
+const DruxtLayoutParagraph = {
+  props: { children: Array, entity: Object },
+  render: (h) => h('section'),
+}
+
+// Mount the component as it renders once the paragraphs have loaded.
+const mountLoaded = async (paragraphs) => {
+  const wrapper = mount(DruxtFieldComponent, {
+    localVue,
+    mocks: { $fetchState: { pending: false } },
+    propsData: { schema: {} },
+    stubs: { DruxtEntity, DruxtLayoutParagraph },
+  })
+  await wrapper.setData({ paragraphs })
+  return wrapper
+}
+
 // Mount the Vue component.
 const mountComponent = function () {
   return mount(DruxtFieldComponent, {
@@ -83,5 +111,46 @@ describe('DruxtFieldLayoutParagraphs', () => {
 
     expect(wrapper.vm.isLayout(mockData.data[1])).toBe(false)
     expect(wrapper.vm.isLayout(mockData.data[2])).toBe(false)
+  })
+
+  test('Paragraph without settings', async () => {
+    // JSON:API sends null where Drupal has no settings stored, and leaves the
+    // field out where the resource disables it.
+    const wrapper = await mountLoaded([
+      { type: 'paragraph--text', id: 'missing', attributes: {} },
+      {
+        type: 'paragraph--text',
+        id: 'null',
+        attributes: { behavior_settings: null },
+      },
+      ...mockData.data,
+    ])
+
+    expect(
+      wrapper.findAllComponents(DruxtEntity).wrappers.map((o) => o.vm.uuid)
+    ).toStrictEqual(['missing', 'null', 'test-layout', 'test-root'])
+    expect(
+      wrapper.findComponent(DruxtLayoutParagraph).props('children')
+    ).toStrictEqual([mockData.data[1]])
+  })
+
+  test('Paragraph keys', async () => {
+    const wrapper = await mountLoaded(mockData.data)
+
+    expect(
+      wrapper
+        .findAllComponents(DruxtEntity)
+        .wrappers.map((o) => o.vm.$vnode.key)
+    ).toStrictEqual(['test-layout', 'test-root'])
+  })
+
+  test('Layout settings', async () => {
+    // The layout decides the wrapper component, so it can't depend on the
+    // fields DruxtEntity asked for.
+    const wrapper = await mountLoaded(mockData.data)
+
+    expect(
+      wrapper.findComponent(DruxtLayoutParagraph).props('entity')
+    ).toStrictEqual(mockData.data[0])
   })
 })

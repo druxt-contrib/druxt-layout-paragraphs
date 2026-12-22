@@ -9,8 +9,8 @@
     >
       <template v-if="isLayout(paragraph)" #default="{ entity }">
         <DruxtLayoutParagraph
-          :entity="entity"
-          :children="getChildren(entity)"
+          :entity="withSettings(entity, paragraph)"
+          :children="getChildren(paragraph)"
           v-bind="{ ...$attrs }"
         />
       </template>
@@ -48,13 +48,9 @@ export default {
      *
      * @return {object[]}
      */
-    rootParagraphs: ({ paragraphs, isLayout }) =>
+    rootParagraphs: ({ paragraphs, getSettings, isLayout }) =>
       (paragraphs || []).filter(
-        (o) =>
-          isLayout(o) ||
-          (!isLayout(o) &&
-            !(o.attributes.behavior_settings.layout_paragraphs || {})
-              .parent_uuid)
+        (o) => isLayout(o) || !getSettings(o).parent_uuid
       ),
   },
 
@@ -68,9 +64,23 @@ export default {
      */
     getChildren(entity) {
       return this.paragraphs.filter(
-        (o) =>
-          (o.attributes.behavior_settings.layout_paragraphs || {})
-            .parent_uuid === entity.id
+        (o) => this.getSettings(o).parent_uuid === entity.id
+      )
+    },
+
+    /**
+     * Returns the Layout Paragraphs settings of a paragraph.
+     *
+     * JSON:API sends `null` where Drupal has no settings stored.
+     *
+     * @param {object} entity - The paragraph entity.
+     *
+     * @return {object}
+     */
+    getSettings(entity) {
+      return (
+        ((entity.attributes || {}).behavior_settings || {}).layout_paragraphs ||
+        {}
       )
     },
 
@@ -82,8 +92,26 @@ export default {
      * @return {boolean}
      */
     isLayout(entity) {
-      return !!(entity.attributes.behavior_settings.layout_paragraphs || {})
-        .layout
+      return !!this.getSettings(entity).layout
+    },
+
+    /**
+     * Returns the entity with the behavior settings of its paragraph.
+     *
+     * DruxtEntity leaves the settings out when its query is filtered by the
+     * display schema, and the layout decides the Wrapper component.
+     *
+     * @param {object} entity - The entity from DruxtEntity.
+     * @param {object} paragraph - The paragraph from the field.
+     *
+     * @return {object}
+     */
+    withSettings(entity, paragraph) {
+      const { behavior_settings } = paragraph.attributes
+      return {
+        ...entity,
+        attributes: { ...entity.attributes, behavior_settings },
+      }
     },
   },
 }
