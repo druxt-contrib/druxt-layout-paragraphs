@@ -3,6 +3,7 @@
     <DruxtEntity
       v-for="paragraph of rootParagraphs"
       :key="paragraph.id"
+      :langcode="langcode"
       :type="paragraph.type"
       :uuid="paragraph.id"
       v-bind="{ ...$attrs }"
@@ -11,6 +12,7 @@
         <DruxtLayoutParagraph
           :entity="withSettings(entity, paragraph)"
           :children="getChildren(paragraph)"
+          :langcode="langcode"
           v-bind="{ ...$attrs }"
         />
       </template>
@@ -31,6 +33,9 @@ export default {
   }),
 
   async fetch() {
+    // The paragraphs of an earlier link don't outlive it if this one fails.
+    this.paragraphs = []
+
     let { href } = this.model.links.related
 
     // Use API proxy if enabled.
@@ -44,6 +49,13 @@ export default {
 
   computed: {
     /**
+     * The JSON:API link to the field's paragraphs.
+     *
+     * @return {string}
+     */
+    related: ({ model }) => (((model || {}).links || {}).related || {}).href,
+
+    /**
      * Root level paragraphs.
      *
      * @return {object[]}
@@ -52,6 +64,16 @@ export default {
       (paragraphs || []).filter(
         (o) => isLayout(o) || !getSettings(o).parent_uuid
       ),
+  },
+
+  watch: {
+    // The link changes with the entity, its revision and its language.
+    async related() {
+      // Nuxt's $fetch() returns a running fetch instead of starting one, and
+      // that fetch has the old link.
+      if (this._fetchPromise) await this._fetchPromise
+      return this.$fetch()
+    },
   },
 
   methods: {
