@@ -29,6 +29,16 @@ import { DruxtFieldMixin } from 'druxt-entity'
 export default {
   mixins: [DruxtFieldMixin],
 
+  // On a full static site, a component created in the browser takes the data
+  // the page stored under its key. Nuxt's own key is a count, so it could be
+  // the data of another entity's field.
+  fetchKey(getCounter) {
+    const key = ['DruxtFieldLayoutParagraphs', this.langcode, this.related]
+      .filter((o) => o)
+      .join(':')
+    return [key, getCounter(key)].join(':')
+  },
+
   data: () => ({
     paragraphs: [],
   }),

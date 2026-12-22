@@ -208,4 +208,40 @@ describe('DruxtFieldLayoutParagraphs', () => {
     )
     expect(wrapper.vm.paragraphs).toStrictEqual([])
   })
+
+  test('Fetch key', () => {
+    // On a full static site a component created in the browser takes the data
+    // stored under its key, so the key has to name what was fetched.
+    const counters = {}
+    const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
+    const key = (href, langcode) => {
+      const { vm } = mount(DruxtFieldComponent, {
+        localVue,
+        mocks: { $fetchState: { pending: true } },
+        propsData: {
+          langcode,
+          schema: {},
+          value: { links: { related: { href } } },
+        },
+      })
+      return vm.$options.fetchKey.call(vm, getCounter)
+    }
+
+    const keys = [
+      key('/node/1/field_a'),
+      // Another field, revision, entity, prefix and language.
+      key('/node/1/field_b'),
+      key('/node/1/field_a?resourceVersion=id%3A2'),
+      key('/node/2/field_a'),
+      key('/es/node/1/field_a'),
+      key('/node/1/field_a', 'es'),
+      // The same field twice on one page.
+      key('/node/1/field_a'),
+    ]
+    expect(new Set(keys).size).toBe(keys.length)
+
+    // A page that renders one of them first gives it the same key.
+    Object.keys(counters).forEach((k) => delete counters[k])
+    expect(key('/node/2/field_a')).toBe(keys[3])
+  })
 })

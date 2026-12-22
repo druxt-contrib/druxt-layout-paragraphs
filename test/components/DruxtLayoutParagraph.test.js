@@ -91,4 +91,61 @@ describe('DruxtLayoutParagraph', () => {
       props: { langcode: 'es', type: 'paragraph--text', uuid: 'test-child' },
     })
   })
+
+  test('Fetch key', () => {
+    const counters = {}
+    const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
+    const key = ({
+      id = 'a',
+      layout = 'one',
+      children = ['b:1'],
+      langcode,
+    }) => {
+      const { vm } = mount(DruxtModuleComponent, {
+        localVue,
+        mocks: {
+          $fetchState: { pending: true },
+          $nuxt: { context: {} },
+          $route: { meta: {} },
+        },
+        propsData: {
+          children: children.map((o) => ({
+            attributes: {
+              behavior_settings: { layout_paragraphs: { region: 'test' } },
+              drupal_internal__revision_id: o.split(':')[1],
+            },
+            id: o.split(':')[0],
+            type: 'paragraph--text',
+          })),
+          entity: {
+            attributes: {
+              behavior_settings: { layout_paragraphs: { layout } },
+            },
+            id,
+            type: 'paragraph--section',
+          },
+          langcode,
+        },
+        stubs: { DruxtEntity: true },
+      })
+      return vm.$options.fetchKey.call(vm, getCounter)
+    }
+
+    const keys = [
+      key({}),
+      key({ id: 'c' }),
+      key({ layout: 'two' }),
+      // The children differ between two revisions of the same layout.
+      key({ children: ['b:2'] }),
+      key({ children: [] }),
+      key({ langcode: 'es' }),
+      // The same layout twice on one page.
+      key({}),
+    ]
+    expect(new Set(keys).size).toBe(keys.length)
+
+    // A page that renders one of them first gives it the same key.
+    Object.keys(counters).forEach((k) => delete counters[k])
+    expect(key({ layout: 'two' })).toBe(keys[2])
+  })
 })
