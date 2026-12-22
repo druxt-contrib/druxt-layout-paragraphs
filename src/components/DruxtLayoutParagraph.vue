@@ -56,6 +56,52 @@ export default {
       type: Object,
       required: true,
     },
+
+    /**
+     * The children of each layout inside another layout, by layout ID.
+     *
+     * @type {object}
+     */
+    nested: {
+      type: Object,
+      default: () => ({}),
+    },
+  },
+
+  /** */
+  methods: {
+    /**
+     * Provides the DruxtEntity slot that renders a child as a layout.
+     *
+     * @param {object} child - The child paragraph.
+     * @param {object} attrs - The attributes of the region's slot.
+     *
+     * @return {ScopedSlots|undefined} Undefined where the child is no layout.
+     */
+    nestedSlots(child, attrs) {
+      const children = this.nested[child.id]
+      if (!children) return undefined
+
+      return {
+        default: ({ entity }) =>
+          this.$createElement('DruxtLayoutParagraph', {
+            attrs,
+            props: {
+              children,
+              // DruxtEntity may leave out the settings that name the layout.
+              entity: {
+                ...entity,
+                attributes: {
+                  ...entity.attributes,
+                  behavior_settings: child.attributes.behavior_settings,
+                },
+              },
+              langcode: this.lang,
+              nested: this.nested,
+            },
+          }),
+      }
+    },
   },
 
   /** DruxtModule settings */
@@ -134,6 +180,7 @@ export default {
                   type: o.type,
                   uuid: o.id,
                 },
+                scopedSlots: this.nestedSlots(o, attrs),
               })
             )
           )
