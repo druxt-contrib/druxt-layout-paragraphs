@@ -130,6 +130,7 @@ export default {
               h('DruxtEntity', {
                 attrs,
                 props: {
+                  langcode: this.lang,
                   type: o.type,
                   uuid: o.id,
                 },

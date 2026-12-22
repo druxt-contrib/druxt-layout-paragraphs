@@ -48,7 +48,7 @@ const mockData = {
 // A DruxtEntity that hands its slot the resource without its settings, as a
 // query filtered by the display schema does.
 const DruxtEntity = {
-  props: { type: String, uuid: String },
+  props: { langcode: String, type: String, uuid: String },
   render(h) {
     const entity = { type: this.type, id: this.uuid, attributes: {} }
     const { default: slot } = this.$scopedSlots
@@ -57,16 +57,16 @@ const DruxtEntity = {
 }
 
 const DruxtLayoutParagraph = {
-  props: { children: Array, entity: Object },
+  props: { children: Array, entity: Object, langcode: String },
   render: (h) => h('section'),
 }
 
 // Mount the component as it renders once the paragraphs have loaded.
-const mountLoaded = async (paragraphs) => {
+const mountLoaded = async (paragraphs, propsData = {}, mocks = {}) => {
   const wrapper = mount(DruxtFieldComponent, {
     localVue,
-    mocks: { $fetchState: { pending: false } },
-    propsData: { schema: {} },
+    mocks: { $fetchState: { pending: false }, ...mocks },
+    propsData: { schema: {}, ...propsData },
     stubs: { DruxtEntity, DruxtLayoutParagraph },
   })
   await wrapper.setData({ paragraphs })
@@ -152,5 +152,60 @@ describe('DruxtFieldLayoutParagraphs', () => {
     expect(
       wrapper.findComponent(DruxtLayoutParagraph).props('entity')
     ).toStrictEqual(mockData.data[0])
+  })
+
+  test('Language', async () => {
+    const wrapper = await mountLoaded(mockData.data, { langcode: 'es' })
+
+    expect(
+      wrapper
+        .findAllComponents(DruxtEntity)
+        .wrappers.map((o) => o.props('langcode'))
+    ).toStrictEqual(['es', 'es'])
+    expect(wrapper.findComponent(DruxtLayoutParagraph).props('langcode')).toBe(
+      'es'
+    )
+  })
+
+  test('Changed value', async () => {
+    const value = (href) => ({ links: { related: { href } } })
+    const $fetch = jest.fn()
+    const wrapper = await mountLoaded(
+      mockData.data,
+      { value: value('/a') },
+      { $fetch }
+    )
+
+    // The same link in a new object has nothing to fetch.
+    await wrapper.setProps({ value: value('/a') })
+    await localVue.nextTick()
+    expect($fetch).not.toHaveBeenCalled()
+
+    // A new link waits for the running fetch, which $fetch() would return.
+    let finish
+    wrapper.vm._fetchPromise = new Promise((resolve) => (finish = resolve))
+    await wrapper.setProps({ value: value('/b') })
+    await localVue.nextTick()
+    expect($fetch).not.toHaveBeenCalled()
+
+    finish()
+    await wrapper.vm._fetchPromise
+    await localVue.nextTick()
+    expect($fetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('Failed fetch', async () => {
+    const get = jest.fn(() => Promise.reject(new Error('403')))
+    const wrapper = await mountLoaded(
+      mockData.data,
+      { value: { links: { related: { href: '/b' } } } },
+      { $druxt: { axios: { get }, settings: {} } }
+    )
+
+    // The paragraphs of the previous link don't outlive it.
+    await expect(wrapper.vm.$options.fetch.call(wrapper.vm)).rejects.toThrow(
+      '403'
+    )
+    expect(wrapper.vm.paragraphs).toStrictEqual([])
   })
 })

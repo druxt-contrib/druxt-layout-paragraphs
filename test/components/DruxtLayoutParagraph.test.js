@@ -72,4 +72,23 @@ describe('DruxtLayoutParagraph', () => {
     const slots = wrapper.vm.$options.druxt.slots.call({ children }, h)
     expect(Object.keys(slots)).toStrictEqual(['test', 'default'])
   })
+
+  test('Language', () => {
+    const { slots } = mountComponent().vm.$options.druxt
+    const h = jest.fn()
+    const children = [
+      {
+        attributes: {
+          behavior_settings: { layout_paragraphs: { region: 'test' } },
+        },
+        id: 'test-child',
+        type: 'paragraph--text',
+      },
+    ]
+    slots.call({ children, lang: 'es' }, h).test({})
+    expect(h).toBeCalledWith('DruxtEntity', {
+      attrs: {},
+      props: { langcode: 'es', type: 'paragraph--text', uuid: 'test-child' },
+    })
+  })
 })

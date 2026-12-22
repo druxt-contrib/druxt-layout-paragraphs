@@ -33,6 +33,7 @@ jsonapi
 knip
 Ksection
 Lando
+langcode
 libfreetype
 libicu
 libjpeg
