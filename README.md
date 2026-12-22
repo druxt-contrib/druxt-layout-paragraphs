@@ -32,7 +32,7 @@
 ## Install
 
 ```sh
-npm install druxt-layout-paragraphs
+npm install druxt-entity druxt-layout-paragraphs
 ```
 
 ### Nuxt
