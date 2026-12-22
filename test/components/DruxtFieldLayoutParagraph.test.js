@@ -212,9 +212,8 @@ describe('DruxtFieldLayoutParagraphs', () => {
   test('Fetch key', () => {
     // On a full static site a component created in the browser takes the data
     // stored under its key, so the key has to name what was fetched.
-    const counters = {}
-    const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
-    const key = (href, langcode) => {
+    const key = (href, langcode, counters = {}) => {
+      const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
       const { vm } = mount(DruxtFieldComponent, {
         localVue,
         mocks: { $fetchState: { pending: true } },
@@ -235,14 +234,14 @@ describe('DruxtFieldLayoutParagraphs', () => {
       key('/node/2/field_a'),
       key('/es/node/1/field_a'),
       key('/node/1/field_a', 'es'),
-      // The same field twice on one page.
-      key('/node/1/field_a'),
     ]
     expect(new Set(keys).size).toBe(keys.length)
-
-    // A page that renders one of them first gives it the same key.
-    Object.keys(counters).forEach((k) => delete counters[k])
     expect(key('/node/2/field_a')).toBe(keys[3])
+
+    // The same field twice on one page.
+    const page = {}
+    expect(key('/node/1/field_a', undefined, page)).toBe(keys[0])
+    expect(key('/node/1/field_a', undefined, page)).not.toBe(keys[0])
   })
 
   test('Paged fetch', async () => {
@@ -288,6 +287,14 @@ describe('DruxtFieldLayoutParagraphs', () => {
       ['1', '2'],
       ['/a', '/a?2'],
     ])
+
+    // The proxied address of a page is the same page.
+    expect(
+      await fetchPages(
+        { '/a': page('1', '/a') },
+        { baseUrl: 'http://cms', proxy: true }
+      )
+    ).toEqual([['1'], ['/a']])
 
     // A field that holds one paragraph at most sends null when it's empty.
     expect(

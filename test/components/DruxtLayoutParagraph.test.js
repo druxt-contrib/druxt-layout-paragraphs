@@ -93,14 +93,11 @@ describe('DruxtLayoutParagraph', () => {
   })
 
   test('Fetch key', () => {
-    const counters = {}
-    const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
-    const key = ({
-      id = 'a',
-      layout = 'one',
-      children = ['b:1'],
-      langcode,
-    }) => {
+    const key = (
+      { id = 'a', layout = 'one', children = ['b:1'], langcode },
+      counters = {}
+    ) => {
+      const getCounter = (key) => (counters[key] = (counters[key] ?? -1) + 1)
       const { vm } = mount(DruxtModuleComponent, {
         localVue,
         mocks: {
@@ -139,13 +136,13 @@ describe('DruxtLayoutParagraph', () => {
       key({ children: ['b:2'] }),
       key({ children: [] }),
       key({ langcode: 'es' }),
-      // The same layout twice on one page.
-      key({}),
     ]
     expect(new Set(keys).size).toBe(keys.length)
-
-    // A page that renders one of them first gives it the same key.
-    Object.keys(counters).forEach((k) => delete counters[k])
     expect(key({ layout: 'two' })).toBe(keys[2])
+
+    // The same layout twice on one page.
+    const page = {}
+    expect(key({}, page)).toBe(keys[0])
+    expect(key({}, page)).not.toBe(keys[0])
   })
 })
