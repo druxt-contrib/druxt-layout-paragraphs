@@ -72,4 +72,5 @@ unparseable
 vetur
 vfox
 viewports
+vnode
 yamllint
