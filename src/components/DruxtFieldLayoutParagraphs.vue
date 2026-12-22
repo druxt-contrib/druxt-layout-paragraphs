@@ -13,6 +13,7 @@
           :entity="withSettings(entity, paragraph)"
           :children="getChildren(paragraph)"
           :langcode="langcode"
+          :nested="nested"
           v-bind="{ ...$attrs }"
         />
       </template>
@@ -56,14 +57,24 @@ export default {
     related: ({ model }) => (((model || {}).links || {}).related || {}).href,
 
     /**
+     * The child paragraphs of each layout inside another layout, by layout ID.
+     *
+     * @return {object}
+     */
+    nested: ({ paragraphs, getChildren, getSettings, isLayout }) =>
+      Object.fromEntries(
+        (paragraphs || [])
+          .filter((o) => isLayout(o) && getSettings(o).parent_uuid)
+          .map((o) => [o.id, getChildren(o)])
+      ),
+
+    /**
      * Root level paragraphs.
      *
      * @return {object[]}
      */
-    rootParagraphs: ({ paragraphs, getSettings, isLayout }) =>
-      (paragraphs || []).filter(
-        (o) => isLayout(o) || !getSettings(o).parent_uuid
-      ),
+    rootParagraphs: ({ paragraphs, getSettings }) =>
+      (paragraphs || []).filter((o) => !getSettings(o).parent_uuid),
   },
 
   watch: {

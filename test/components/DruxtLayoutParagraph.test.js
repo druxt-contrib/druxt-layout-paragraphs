@@ -85,7 +85,7 @@ describe('DruxtLayoutParagraph', () => {
         type: 'paragraph--text',
       },
     ]
-    slots.call({ children, lang: 'es' }, h).test({})
+    slots.call({ children, lang: 'es', nestedSlots: () => {} }, h).test({})
     expect(h).toBeCalledWith('DruxtEntity', {
       attrs: {},
       props: { langcode: 'es', type: 'paragraph--text', uuid: 'test-child' },
