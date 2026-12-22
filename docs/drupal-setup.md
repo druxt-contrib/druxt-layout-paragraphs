@@ -73,6 +73,10 @@ renders as that formatter instead, and the layout is lost without an error.
 
 ## Permissions
 
+Give the role the site reads as the **Access DruxtJS JSON:API resources**
+permission. Druxt reads the view displays with it, and without them no field
+renders.
+
 The site reads the paragraphs over JSON:API as a separate request, following
 the field's `related` link, so the role the site reads as needs to view them.
 Paragraphs are normally viewable by anyone who can view the entity holding
@@ -100,6 +104,6 @@ module reads:
 }
 ```
 
-A paragraph with a `layout` is a layout; one with a `parent_uuid` and a
+A paragraph with a `layout` is a layout. One with a `parent_uuid` and a
 `region` is a child of that layout. A paragraph with neither is rendered on
 its own, in the field's order.

@@ -35,8 +35,9 @@ buildModules: ['druxt-entity', 'druxt-layout-paragraphs']
 The request for the paragraphs did not return them. The component follows the
 field's `related` link in its own request, and renders what came back, so an
 error there leaves the field empty rather than failing the page. Look for the
-request in the browser's network panel, or in the server log for a page
-rendered on the server.
+request in the browser's network panel. For a page rendered on the server,
+`nuxt dev` logs the error as `Error in fetch()`, and a production build doesn't
+log it.
 
 The likeliest cause is that the role the site reads as cannot view the
 paragraphs. [Drupal setup](drupal-setup.md#permissions) covers it.
@@ -81,23 +82,16 @@ Drupal, and the regions in use are readable from the children:
 
 The component does not use `DruxtLayoutParagraphMixin`, so neither is declared
 as a prop and Vue puts both on the root element instead. Add the mixin, as
-[Theming](theming.md#what-a-wrapper-is-given) shows.
-
-### `Cannot read properties of undefined (reading 'layout_paragraphs')`
-
-A paragraph in the field has no `behavior_settings`. Every paragraph type in
-the field needs the **Layout Paragraphs** behaviour available on it, even the
-ones that only hold content, because the module reads the setting on each
-paragraph to decide where it goes.
+[Theming](theming.md#the-wrappers-props) shows.
 
 ## Children
 
-### A child renders outside its layout
+### A child doesn't render
 
-Its `parent_uuid` names a paragraph that is not in this field, so the module
-has nothing to put it inside and renders it at the top level. This happens to
-content moved between fields in Drupal, and is fixed by opening the layout in
-Drupal and saving it.
+Its `parent_uuid` names a paragraph the field didn't return, so the module has
+no layout to put it in and leaves it out. The layout may be unpublished, or the
+child may have moved between fields in Drupal. Publish the layout, or open the
+content in Drupal and save it.
 
 ### A child renders twice
 
