@@ -27,7 +27,6 @@
     "build:watch": "siroc build --watch",
     "changeset": "changeset",
     "hooks:install": "git config core.hooksPath .githooks",
-    "prepare": "node scripts/postinstall.mjs",
     "lint": "yarn lint:js && yarn lint:format && yarn lint:md && yarn lint:cspell && yarn lint:private && yarn lint:attribution && yarn lint:knip",
     "lint:attribution": "bash .gitlab/scripts/check-attribution.sh",
     "lint:audit": "yarn audit --groups dependencies --level high",
@@ -41,6 +40,7 @@
     "lint:private": "node scripts/lint-private-refs.mjs",
     "lint:prose": "PROSE_LINT_GLOB='!{.changeset/**,example/drupal/**,CHANGELOG.md}' bash .gitlab/scripts/lint-prose.sh --all",
     "lint:prose:install": "bash .gitlab/scripts/install-vale.sh .vale/bin .vale/styles",
+    "prepare": "node scripts/postinstall.mjs",
     "test": "jest",
     "test:watch": "jest --watch"
   },
